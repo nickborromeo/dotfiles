@@ -32,6 +32,14 @@ if [ -n "$CODESPACES" ]; then
     bat \ 
     starship
 
+  # Rex server, so this codespace can be added as a Rex remote host
+  # (ssh://<codespace-name>.codespace). Codespaces have no systemd, so the
+  # server is started on demand by the first Rex connection over SSH.
+  if ! command -v rex > /dev/null 2>&1; then
+    echo 'Installing Rex server...'
+    curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh
+  fi
+
   # Install neovim
   #NVIM_VERSION=0.8.1
   #curl -L -o $HOME/bin/nvim --create-dirs https://github.com/neovim/neovim/releases/download/v${NVIM_VERSION}/nvim.appimage
