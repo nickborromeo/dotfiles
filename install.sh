@@ -29,8 +29,12 @@ if [ -n "$CODESPACES" ]; then
     ripgrep \
     libfuse2 \
     xsel \
-    bat \
-    starship
+    bat
+
+  # starship isn't in Ubuntu 20.04's apt repositories
+  if ! command -v starship > /dev/null 2>&1; then
+    curl -sS https://starship.rs/install.sh | sh -s -- -y
+  fi
 
   # Rex server, so this codespace can be added as a Rex remote host
   # (ssh://<codespace-name>.codespace). Codespaces have no systemd, so the
