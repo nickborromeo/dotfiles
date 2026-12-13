@@ -27,9 +27,9 @@ if [ -n "$CODESPACES" ]; then
     tmux \
     universal-ctags \
     ripgrep \
-    libfuse2 \ 
+    libfuse2 \
     xsel \
-    bat \ 
+    bat \
     starship
 
   # Rex server, so this codespace can be added as a Rex remote host
