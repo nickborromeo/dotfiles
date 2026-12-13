@@ -419,6 +419,26 @@ vim.cmd([[
   nnoremap <silent> <C-Space> <Cmd>TmuxNavigateNext<CR>
 ]])
 
+-- Inside Rex (and not tmux), hand off to Rex panes at the edge of nvim splits,
+-- the way vim-tmux-navigator does with tmux.
+if vim.env.TERM_PROGRAM == 'rex' and not vim.env.TMUX then
+  local rex = vim.env.REX_BIN_DIR and (vim.env.REX_BIN_DIR .. '/rex') or 'rex'
+  local function navigate(wincmd, dir)
+    return function()
+      local win = vim.api.nvim_get_current_win()
+      vim.cmd('wincmd ' .. wincmd)
+      if vim.api.nvim_get_current_win() == win then
+        vim.system({ rex, 'focus', dir })
+      end
+    end
+  end
+  vim.keymap.set('n', '<C-h>', navigate('h', 'left'), { silent = true })
+  vim.keymap.set('n', '<C-j>', navigate('j', 'down'), { silent = true })
+  vim.keymap.set('n', '<C-k>', navigate('k', 'up'), { silent = true })
+  vim.keymap.set('n', '<C-l>', navigate('l', 'right'), { silent = true })
+  vim.keymap.set('n', '<C-\\>', '<Cmd>wincmd p<CR>', { silent = true })
+end
+
 -- ============================================================================
 -- USEFUL FUNCTIONS
 -- ============================================================================
