@@ -368,7 +368,13 @@ vim.g["strip_whitespace_on_save"] = 1
 vim.g["strip_whitespace_confirm"] = 0
 
 -- Copy and Paste
-vim.keymap.set('n', 'cp', ':let @*=expand("%")<CR>', { noremap = true, silent = true }) -- copy file name to unamed register
+-- Copy the file path; OSC 52 also reaches the local clipboard from remote
+-- terminals (e.g. Rex on a codespace) where nvim has no clipboard provider.
+vim.keymap.set('n', 'cp', function()
+  local path = vim.fn.expand("%")
+  pcall(vim.fn.setreg, "*", path)
+  require("vim.ui.clipboard.osc52").copy("+")({ path })
+end, { noremap = true, silent = true })
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = vim.api.nvim_create_augroup("osc52", { clear = true }),
   callback = function()
