@@ -279,6 +279,29 @@ vim.opt.mouse = 'a'                         -- Enable mouse support
 vim.opt.backspace = "indent,eol,start"      -- Better backspace behavior
 vim.opt.clipboard:append("unnamedplus")     -- Use system clipboard
 
+-- Remote Rex terminals (e.g. on a codespace) have no clipboard tool and no
+-- $SSH_TTY, so nvim doesn't pick OSC 52 itself. Copy over OSC 52 to the local
+-- clipboard and paste back whatever nvim last copied.
+if vim.env.TERM_PROGRAM == "rex" and vim.env.TMUX == nil and vim.fn.has("mac") == 0 then
+  local osc52 = require("vim.ui.clipboard.osc52")
+  local last = { ["+"] = { { "" }, "v" }, ["*"] = { { "" }, "v" } }
+  local function copy(reg)
+    local send = osc52.copy(reg)
+    return function(lines, regtype)
+      last[reg] = { lines, regtype }
+      send(lines)
+    end
+  end
+  local function paste(reg)
+    return function() return last[reg] end
+  end
+  vim.g.clipboard = {
+    name = "rex-osc52",
+    copy = { ["+"] = copy("+"), ["*"] = copy("*") },
+    paste = { ["+"] = paste("+"), ["*"] = paste("*") },
+  }
+end
+
 -- Borders
 vim.o.winborder = 'rounded'
 
@@ -368,17 +391,11 @@ vim.g["strip_whitespace_on_save"] = 1
 vim.g["strip_whitespace_confirm"] = 0
 
 -- Copy and Paste
--- Copy the file path; OSC 52 also reaches the local clipboard from remote
--- terminals (e.g. Rex on a codespace) where nvim has no clipboard provider.
-vim.keymap.set('n', 'cp', function()
-  local path = vim.fn.expand("%")
-  pcall(vim.fn.setreg, "*", path)
-  require("vim.ui.clipboard.osc52").copy("+")({ path })
-end, { noremap = true, silent = true })
+vim.keymap.set('n', 'cp', ':let @*=expand("%")<CR>', { noremap = true, silent = true }) -- copy file name to the clipboard
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = vim.api.nvim_create_augroup("osc52", { clear = true }),
   callback = function()
-    if vim.v.operator == "y" then
+    if vim.v.operator == "y" and vim.g.clipboard == nil then
       require("vim.ui.clipboard.osc52").copy("+")(vim.v.event.regcontents)
     end
   end,
