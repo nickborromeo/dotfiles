@@ -53,3 +53,13 @@ export HOMEBREW_NO_INSTALL_CLEANUP=1
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
 eval "$(starship init zsh)"
+
+# Codespaces only load GITHUB_TOKEN (git push credentials) and other secrets
+# for login shells with SSH_CONNECTION set (/etc/zsh/zprofile). Rex terminals
+# don't have it, so load the same secrets here.
+if [[ -n "$CODESPACES" && -n "$REX_BLOCK" && -z "$GITHUB_TOKEN" && -r /workspaces/.codespaces/shared/.env-secrets ]]; then
+  while IFS= read -r line; do
+    [[ "$line" == *=* ]] || continue
+    export "${line%%=*}=$(print -r -- "${line#*=}" | base64 -d)"
+  done < /workspaces/.codespaces/shared/.env-secrets
+fi
