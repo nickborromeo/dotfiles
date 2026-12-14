@@ -37,11 +37,23 @@ if [ -n "$CODESPACES" ]; then
   fi
 
   # Rex server, so this codespace can be added as a Rex remote host
-  # (ssh://<codespace-name>.codespace). Codespaces have no systemd, so the
-  # server is started on demand by the first Rex connection over SSH.
+  # (ssh://<codespace-name>.codespace).
   if ! command -v rex > /dev/null 2>&1; then
     echo 'Installing Rex server...'
     curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh
+  fi
+
+  # Codespaces have no systemd, so nothing restarts the Rex server after the
+  # codespace stops and resumes. ~/.zshenv runs for every SSH command,
+  # including the Rex app's connection, so start the server there if needed.
+  if ! grep -q 'rex-autostart' "$HOME/.zshenv" 2> /dev/null; then
+    cat >> "$HOME/.zshenv" << 'EOF'
+
+# rex-autostart (dotfiles): restart the Rex server after a codespace resumes
+if [[ -n "$CODESPACES" ]] && (( $+commands[rex] )) && ! pgrep -u $UID -x rex > /dev/null 2>&1; then
+  rex server start > /dev/null 2>&1
+fi
+EOF
   fi
 
   # Install neovim
