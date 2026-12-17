@@ -383,6 +383,33 @@ vim.g["test#enabled_runners"] = { "ruby#rails", "go#gotest" }
 vim.g["test#neovim#start_normal"] = 1
 vim.g["test#neovim#term_position"] = "hor bo 15"
 
+-- Inside Rex (and not tmux), run tests in a Rex pane below nvim, reusing it
+-- between runs the way vimux reuses a tmux pane.
+if vim.env.TERM_PROGRAM == 'rex' and not vim.env.TMUX and vim.env.REX_BLOCK then
+  local rex = vim.env.REX_BIN_DIR and (vim.env.REX_BIN_DIR .. '/rex') or 'rex'
+  local test_block
+  vim.g["test#custom_strategies"] = {
+    rex = function(cmd)
+      cmd = 'cd ' .. vim.fn.shellescape(vim.fn.getcwd()) .. ' && ' .. cmd
+      if test_block and vim.system({ rex, 'block', 'inspect', test_block }):wait().code == 0 then
+        vim.system({ rex, 'send', '-b', test_block, 'clear && ' .. cmd }):wait()
+        vim.system({ rex, 'send-key', '-b', test_block, 'enter' })
+        return
+      end
+      local r = vim.system({ rex, 'split', '-b', vim.env.REX_BLOCK, '--split=below', '--ratio', '35',
+        '--focus=false', '--label', 'tests', '-c', vim.fn.getcwd(), '--json', '--',
+        'zsh', '-ic', cmd .. '; exec zsh' }, { text = true }):wait()
+      local ok, out = pcall(vim.json.decode, r.stdout or '')
+      if r.code ~= 0 or not ok then
+        vim.notify('rex split failed: ' .. (r.stderr or ''), vim.log.levels.ERROR)
+        return
+      end
+      test_block = out.block_ids[1]
+    end,
+  }
+  vim.g["test#strategy"] = "rex"
+end
+
 vim.keymap.set('', '<leader>r', ':TestNearest<CR>', { silent = true })
 vim.keymap.set('n', '<leader>rf', ':TestFile<CR>', { silent = true })
 
