@@ -1,21 +1,28 @@
 #!/bin/sh
 
-DIR="$(pwd -P $0)"
-OS="$(uname)"
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)" || exit 1
 
-if [ "$OS" = "Darwin" ]; then
-  if ! command -v brew &> /dev/null; then
-    echo 'Installing Homebrew...'
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)"
+if [ "$(uname)" = "Darwin" ]; then
+  if ! command -v brew > /dev/null 2>&1; then
+    if [ ! -x /opt/homebrew/bin/brew ] && [ ! -x /usr/local/bin/brew ]; then
+      echo 'Installing Homebrew...'
+      brew_installer="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)" || exit 1
+      /bin/bash -c "$brew_installer" || exit 1
+    fi
+    if [ -x /opt/homebrew/bin/brew ]; then
+      export PATH="/opt/homebrew/bin:$PATH"
+    elif [ -x /usr/local/bin/brew ]; then
+      export PATH="/usr/local/bin:$PATH"
+    else
+      echo 'Homebrew was not found on PATH or in a standard install location.' >&2
+      exit 1
+    fi
   fi
 
   echo 'Any packages today...?'
-  if ! brew bundle check; then
+  if ! brew bundle check --file "$DIR/Brewfile"; then
     echo 'Bundling them up for you now...'
-    brew bundle install
-    
-    echo 'FZF install useful key bindings and fuzzy completion'
-    $(brew --prefix)/opt/fzf/install
+    brew bundle install --file "$DIR/Brewfile" || exit 1
   fi
 fi
 
@@ -83,15 +90,22 @@ EOF
 fi
 
 # Link all linkable files
-for linkable in $DIR/**/*.symlink; do
-  target=$HOME"/."$(basename $linkable | sed 's/.symlink//')
-  if [ ! -L $target ]; then
+for linkable in "$DIR"/*/*.symlink; do
+  [ -f "$linkable" ] || continue
+  name=${linkable##*/}
+  target="$HOME/.${name%.symlink}"
+  if [ -L "$target" ]; then
+    continue
+  elif [ -e "$target" ]; then
+    printf 'Skipping existing %s\n' "$target"
+  else
     echo "🔗 Linking $target → $linkable."
-    ln -Ff -s $linkable $target
+    ln -s "$linkable" "$target" || exit 1
   fi
 done
 
-for executable in $DIR/**/install.sh; do
+for executable in "$DIR"/*/install.sh; do
+  [ -f "$executable" ] || continue
   echo "👟 Running $executable."
-  sh $executable
+  sh "$executable" || exit "$?"
 done

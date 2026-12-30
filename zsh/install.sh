@@ -1,35 +1,30 @@
 #!/bin/sh
 
-OS="$(uname)"
-MY_CONFIG="$HOME/.zshrc.pre-oh-my-zsh"
-DEFAULT_CONFIG="$HOME/.zshrc"
-DIR="$(pwd -P $0)/zsh"
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)" || exit 1
 
-if [ ! -d $HOME/.oh-my-zsh ]; then
+if [ ! -d "$HOME/.oh-my-zsh" ]; then
   echo 'Installing OhMyZsh.'
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+  omz_installer="$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" || exit 1
+  KEEP_ZSHRC=yes RUNZSH=no CHSH=no /bin/bash -c "$omz_installer" || exit 1
 fi
 
-if [ -d $HOME/.oh-my-zsh ]; then
-  if [ -f $MY_CONFIG ]; then
-    echo "Removing default zshrc"
-    rm $DEFAULT_CONFIG
-    echo "Using your zshrc"
-    mv $MY_CONFIG $HOME/.zshrc
-  fi
-
-  if [ ! -f $HOME/.oh-my-zsh/themes/nickborromeo.zsh-theme ]; then
-    echo "Copying theme..."
-    cp $DIR/theme $HOME/.oh-my-zsh/themes/nickborromeo.zsh-theme
-  fi
-
-  if [ ! -f $HOME/.zsh/aliases ]; then
-    echo "Copying aliases.."
-    mkdir $HOME/.zsh
-    cp $DIR/aliases $HOME/.zsh/aliases
-  fi
+if [ ! -f "$HOME/.oh-my-zsh/themes/nickborromeo.zsh-theme" ]; then
+  echo "Copying theme..."
+  cp "$DIR/theme" "$HOME/.oh-my-zsh/themes/nickborromeo.zsh-theme" || exit 1
 fi
 
-sudo chsh -s "$(which zsh)" "$(whoami)"
+if [ ! -f "$HOME/.zsh/aliases" ]; then
+  echo "Copying aliases.."
+  mkdir -p "$HOME/.zsh" || exit 1
+  cp "$DIR/aliases" "$HOME/.zsh/aliases" || exit 1
+fi
+
+case "$SHELL" in
+  */zsh) ;;
+  *)
+    zsh_path="$(command -p -v zsh)" || exit 1
+    sudo chsh -s "$zsh_path" "$(whoami)" || exit 1
+    ;;
+esac
 
 echo "Oh My ZSH! We are done!"

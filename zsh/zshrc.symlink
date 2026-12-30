@@ -50,7 +50,12 @@ export EDITOR='nvim'
 export TERM="xterm-256color"
 export HOMEBREW_NO_INSTALL_CLEANUP=1
 
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+if (( $+commands[fzf] )) && fzf_integration=$(fzf --zsh 2>/dev/null); then
+  source /dev/stdin <<< "$fzf_integration"
+elif [[ -f ~/.fzf.zsh ]]; then
+  source ~/.fzf.zsh
+fi
+unset fzf_integration
 
 eval "$(starship init zsh)"
 

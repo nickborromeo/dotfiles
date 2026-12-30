@@ -1,13 +1,9 @@
 #!/bin/sh
 
-DIR="$(pwd -P $0)/bash"
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)" || exit 1
 
 echo "Setting up Bash"
 
-if [ ! -d $HOME/.bash ]; then
-  if [ $(uname) = "Darwin" ]; then
-    ln -s $DIR $HOME/.bash
-  else
-    ln -sd $DIR $HOME/.bash
-  fi
+if [ ! -d "$HOME/.bash" ]; then
+  ln -s "$DIR" "$HOME/.bash"
 fi

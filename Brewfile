@@ -1,9 +1,3 @@
-tap 'github/bootstrap'
-tap 'homebrew/bundle'
-tap 'homebrew/core'
-tap 'homebrew/services'
-tap 'universal-ctags/universal-ctags'
-
 brew 'bat'
 brew 'curl'
 brew 'fzf'
